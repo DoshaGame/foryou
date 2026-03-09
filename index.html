@@ -1,0 +1,454 @@
+<!DOCTYPE html>
+<html lang="ru">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>For You_v2.1_Fixed</title>
+    
+    <link rel="preconnect" href="https://fonts.googleapis.com">
+    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+    <link href="https://fonts.googleapis.com/css2?family=Cormorant+Garamond:ital,wght@0,400;0,600;1,400&family=Montserrat:wght@300;400&display=swap" rel="stylesheet">
+
+    <style>
+        :root {
+            --bg-bright: #fffdf9;
+            --paper-color: #fcfaf5;
+            --accent-gold: #c9a063;
+            --accent-soft-pink: #f4dcd9;
+            --envelope-dark: #e8c9c5;
+            --text-main: #333333;
+            --text-secondary: #777777;
+            --shadow-deep: rgba(0, 0, 0, 0.15);
+            --shadow-light: rgba(0, 0, 0, 0.05);
+            
+            --font-heading: 'Cormorant Garamond', serif;
+            --font-body: 'Montserrat', sans-serif;
+
+            /* Базовые размеры для десктопа, будут масштабироваться на мобильных */
+            --envelope-width: 450px;
+            --envelope-height: 350px;
+            --letter-height-out: -250px; /* На сколько выезжает письмо */
+        }
+
+        body, html {
+            margin: 0; padding: 0; width: 100%; height: 100%;
+            overflow: hidden;
+            background-color: var(--bg-bright);
+            font-family: var(--font-body);
+            color: var(--text-main);
+            display: flex; justify-content: center; align-items: center;
+            /* Важно для масштабирования на мобильных */
+            box-sizing: border-box; 
+        }
+
+        /* Параллакс Фон (более тонкий на мобильных) */
+        .parallax-bg {
+            position: absolute; top: -10%; left: -10%;
+            width: 120%; height: 120%;
+            background-image: url('https://images.unsplash.com/photo-1518199266791-c399a9560528?q=80&w=2000&auto=format&fit=crop');
+            background-size: cover; background-position: center;
+            filter: blur(5px) opacity(0.2);
+            z-index: 1; transform: translateZ(-50px);
+        }
+
+        /* Canvas для частиц */
+        #magic-dust {
+            position: absolute; top: 0; left: 0;
+            width: 100%; height: 100%;
+            z-index: 2; pointer-events: none;
+        }
+
+        /* Контейнер сцены - Адаптивный размер */
+        .stage-container {
+            position: relative;
+            z-index: 10;
+            /* Используем vmin для масштабирования, но ограничиваем max-width */
+            width: 80vmin; 
+            max-width: var(--envelope-width);
+            height: 60vmin;
+            max-height: var(--envelope-height);
+            transition: transform 0.1s ease-out;
+            perspective: 2000px;
+        }
+
+        /* Конверт */
+        .envelope-wrapper {
+            width: 100%; height: 100%;
+            position: absolute;
+            cursor: pointer;
+            transition: transform 0.8s cubic-bezier(0.68, -0.55, 0.27, 1.55), box-shadow 0.3s;
+            box-shadow: 0 10px 40px var(--shadow-deep);
+            border-radius: 5px;
+            transform-style: preserve-3d;
+        }
+
+        .envelope-wrapper:hover {
+            box-shadow: 0 15px 50px rgba(186, 141, 71, 0.15);
+        }
+
+        /* 1. Задняя стенка */
+        .envelope-back {
+            position: absolute; top: 0; left: 0;
+            width: 100%; height: 100%;
+            background-color: var(--envelope-dark);
+            border-radius: 5px;
+            z-index: 1;
+        }
+
+        /* 2. Письмо (Исправлено: добавлен скролл и адаптивность) */
+        .letter {
+            position: absolute;
+            left: 50%;
+            top: 5%;
+            transform: translate(-50%, 0) translateZ(1px);
+            min-width: 60%;
+            max-width: 90%;
+            width: auto;
+            background-color: var(--paper-color);
+            background-image: url('https://www.transparenttextures.com/patterns/handmade-paper.png');
+            border-radius: 2px;
+            box-shadow: 0 2px 10px var(--shadow-light);
+            z-index: 2;
+            padding: 5vmin 6vmin;
+            box-sizing: border-box;
+            display: flex;
+            flex-direction: column;
+            transition: transform 0.8s 0.4s cubic-bezier(0.19, 1, 0.22, 1), box-shadow 0.8s 0.4s, opacity 0.5s 0.4s;
+            opacity: 0;
+            margin: 0 auto;
+            overflow-y: auto;
+            max-height: 90vh;
+        }
+
+        /* Убираем скроллбар для Chrome/Safari */
+        .letter::-webkit-scrollbar { display: none; }
+
+        /* 3. Передний карман */
+        .envelope-front {
+            position: absolute; top: 0; left: 0;
+            width: 100%; height: 100%;
+            background-color: var(--accent-soft-pink);
+            background-image: url('https://www.transparenttextures.com/patterns/linen-paper.png');
+            clip-path: polygon(0% 100%, 100% 100%, 100% 0%, 50% 65%, 0% 0%);
+            z-index: 3;
+            border-radius: 5px;
+            transform-style: preserve-3d;
+        }
+
+        /* Надпись на конверте */
+        .envelope-label {
+            position: absolute;
+            bottom: 5vmin; left: 50%;
+            transform: translateX(-50%);
+            font-family: var(--font-heading);
+            font-weight: 600; font-size: 5vmin; /* Адаптивный шрифт */
+            letter-spacing: 0.5vmin;
+            color: var(--text-main);
+            border-bottom: 1px solid var(--accent-gold);
+            padding-bottom: 1vmin;
+            max-font-size: 1.8rem; /* Ограничение на больших экранах */
+        }
+
+        /* 4. Откидной клапан */
+        .envelope-flap {
+            position: absolute; top: 0; left: 0;
+            width: 100%; height: 65%; 
+            background-color: #f1d1cc;
+            background-image: url('https://www.transparenttextures.com/patterns/linen-paper.png');
+            clip-path: polygon(0% 0%, 100% 0%, 50% 100%);
+            z-index: 4;
+            transform-origin: top;
+            transition: transform 0.6s ease-in-out, z-index 0s 0.3s;
+        }
+
+        /* Содержимое письма */
+        .letter-header {
+            font-family: var(--font-heading); font-size: 7vmin;
+            max-font-size: 2.2rem;
+            color: var(--accent-gold); margin: 0 0 4vmin 0;
+            font-style: italic; text-align: center;
+            opacity: 0; transform: translateY(10px);
+            transition: opacity 0.5s 1s, transform 0.5s 1s;
+        }
+
+        .letter-body {
+            font-family: var(--font-body); font-weight: 300; font-size: 3vmin;
+            max-font-size: 1.1rem;
+            line-height: 1.8; color: #444; position: relative;
+        }
+
+        #typed-message { white-space: pre-wrap; visibility: hidden; }
+        .typed-cursor {
+            display: inline-block; width: 2px; height: 1em;
+            background-color: var(--accent-gold); animation: blink 1s infinite; position: absolute;
+        }
+
+        .letter-footer {
+            margin-top: 5vmin; text-align: right; font-family: var(--font-heading);
+            font-size: 5vmin; max-font-size: 1.3rem;
+            color: var(--text-secondary);
+            opacity: 0; transform: translateY(10px);
+            transition: opacity 0.5s 3.5s, transform 0.5s 3.5s;
+        }
+
+        /* Оверлей старта */
+        .start-overlay {
+            position: fixed; top: 0; left: 0; width: 100%; height: 100%;
+            background-color: rgba(255,255,255, 0.98); z-index: 100;
+            display: flex; justify-content: center; align-items: center; transition: opacity 0.5s;
+        }
+        .start-btn {
+            padding: 3vmin 6vmin; background: none; border: 2px solid var(--accent-gold);
+            color: var(--accent-gold); font-family: var(--font-body); font-size: 4vmin;
+            text-transform: uppercase; letter-spacing: 2px; cursor: pointer; transition: 0.3s;
+            max-font-size: 1rem;
+        }
+        .start-btn:hover { background-color: var(--accent-gold); color: #fff; }
+
+        /* --- Анимации при открытии (Исправлено для адаптивности) --- */
+        .stage-container.open .envelope-flap {
+            transform: rotateX(180deg);
+            z-index: 1; /* Клапан уходит за письмо */
+        }
+
+        .stage-container.open .letter {
+            opacity: 1;
+            box-shadow: 0 15px 40px var(--shadow-deep);
+            /* Плавный выезд вверх, но без ограничения по высоте */
+            transform: translate(-50%, calc(var(--letter-height-out) * 0.8)) translateZ(5px) scale(1.02);
+        }
+
+        @media (min-width: 768px) {
+            .stage-container.open .letter {
+                transform: translate(-50%, var(--letter-height-out)) translateZ(5px) scale(1.02);
+            }
+        }
+
+        .stage-container.open .letter-header,
+        .stage-container.open .letter-footer { opacity: 1; transform: translateY(0); }
+
+        /* --- Mobile Adaptations (CSS) --- */
+        @media (max-width: 600px) {
+            :root {
+                /* Письмо выезжает меньше, чтобы не уходить за экран */
+                --letter-height-out: -180px; 
+            }
+            
+            .envelope-label {
+                font-size: 6vmin;
+            }
+
+            .letter {
+                padding: 6vmin;
+            }
+
+            .letter-header { font-size: 8vmin; }
+            .letter-body { font-size: 3.5vmin; line-height: 1.6; }
+        }
+
+        /* Отключаем параллакс от мыши на сенсорах */
+        @media (hover: none) and (pointer: coarse) {
+            .envelope-wrapper {
+                transition: transform 0.8s cubic-bezier(0.68, -0.55, 0.27, 1.55), box-shadow 0.3s !important;
+            }
+            .stage-container {
+                transition: transform 0.1s ease-out !important;
+                transform: none !important;
+            }
+        }
+
+        @keyframes blink { 0%, 100% { opacity: 1; } 50% { opacity: 0; } }
+    </style>
+</head>
+<body>
+
+    <div class="start-overlay" id="start-overlay">
+        <button class="start-btn" onclick="initExperience()">Открыть послание</button>
+    </div>
+
+    <div class="parallax-bg" id="bg"></div>
+    <canvas id="magic-dust"></canvas>
+
+    <div class="stage-container" id="stage">
+        <div class="envelope-wrapper" id="envelope">
+            
+            <div class="envelope-back"></div>
+
+            <div class="letter">
+                <div class="letter-header">Моей особенной...</div>
+                <div class="letter-body">
+                    <span id="typed-message"></span>
+                    <span class="typed-cursor" id="cursor"></span>
+                </div>
+                <div class="letter-footer">Твой..</div>
+            </div>
+
+            <div class="envelope-front">
+                <div class="envelope-label">FOR YOU</div>
+            </div>
+
+            <div class="envelope-flap"></div>
+
+        </div>
+    </div>
+
+        <audio id="sound-open" src="" preload="auto"></audio>
+        <!-- Для автовоспроизведения вашей музыки:
+            Поместите mp3-файл в эту же папку и укажите путь ниже, например src="mytrack.mp3" -->
+        <audio id="bg-music" src="Lionel Richie - Just For You.mp3" preload="auto" loop autoplay></audio>
+
+    <script>
+        const config = {
+            message: `Я долго думал, как это лучше написать, и понял, что нет смысла подбирать сложные слова. Всё гораздо проще: я тебя люблю.
+
+Ты для меня — самый важный и близкий человек. Рядом с тобой я чувствую себя на своем месте, и мне по-настоящему дорого всё, что между нами происходит. Ты просто потрясающая, и я искренне ценю каждый момент, который мы проводим вместе.
+
+Я счастлив, что ты есть в моей жизни, и хочу, чтобы ты знала — ты для меня всё. Ты самое лучшее, что у меня есть, и я всегда буду рядом, поддерживать тебя и любить. Спасибо тебе за то, что ты есть, и за все, что мы вместе переживаем. Я люблю тебя.`.trim(),
+            typingSpeed: 50, 
+            particleCount: 50 // Уменьшено для мобильных
+        };
+
+        const stage = document.getElementById('stage');
+        const envelope = document.getElementById('envelope');
+        const bg = document.getElementById('bg');
+        const typedMessageSpn = document.getElementById('typed-message');
+        const cursor = document.getElementById('cursor');
+        
+        // sound-open больше не используется, но если есть — делаем его volume=0
+        const soundOpen = document.getElementById('sound-open');
+        if (soundOpen) soundOpen.volume = 0;
+        const bgMusic = document.getElementById('bg-music');
+        if (bgMusic) bgMusic.volume = 1.0;
+        
+        let isOpened = false;
+        let isTyping = false;
+        let mouseX = 0, mouseY = 0, isParallaxActive = false;
+
+        function initExperience() {
+            document.getElementById('start-overlay').style.opacity = '0';
+            setTimeout(() => { document.getElementById('start-overlay').style.display = 'none'; }, 500);
+            try {
+                if (bgMusic) bgMusic.volume = 1.0;
+                bgMusic.play().catch(e => console.log("Музыка заблокирована браузером"));
+            } catch(e) { console.log("Аудио недоступно"); }
+            initParticles();
+            // Запускаем параллакс только на десктопе
+            if (!navigator.userAgent.match(/(iPhone|iPod|iPad|Android|BlackBerry|IEMobile)/)) {
+                initParallax();
+            }
+        }
+
+        envelope.addEventListener('click', () => {
+            if (isOpened || isTyping) return; 
+            isOpened = true;
+            stage.classList.add('open');
+            // Если включен параллакс, отключаем его
+            stopParallax();
+            if (bgMusic) bgMusic.volume = 1.0;
+            setTimeout(startTyping, 1500); 
+        });
+
+        function startTyping() {
+            if (isTyping) return;
+            isTyping = true;
+            typedMessageSpn.style.visibility = 'visible';
+            
+            let charIndex = 0;
+            const textToType = config.message;
+            typedMessageSpn.textContent = ""; 
+
+            function type() {
+                if (charIndex < textToType.length) {
+                    typedMessageSpn.textContent += textToType.charAt(charIndex);
+                    charIndex++;
+                    
+                    if(charIndex >= textToType.length) cursor.style.display = 'none';
+                    setTimeout(type, config.typingSpeed);
+                } else {
+                    isTyping = false;
+                }
+            }
+            type();
+        }
+
+        /* --- Частицы (Canvas) --- */
+        const canvas = document.getElementById('magic-dust');
+        const ctx = canvas.getContext('2d');
+        let particles = [];
+
+        function initParticles() {
+            resizeCanvas();
+            window.addEventListener('resize', resizeCanvas);
+            for (let i = 0; i < config.particleCount; i++) particles.push(new Particle());
+            animateParticles();
+        }
+
+        function resizeCanvas() {
+            canvas.width = window.innerWidth;
+            canvas.height = window.innerHeight;
+            // Перерисовываем частицы при ресайзе
+            particles.forEach(p => p.reset());
+        }
+
+        class Particle {
+            constructor() { this.reset(); }
+            reset() {
+                this.x = Math.random() * canvas.width;
+                this.y = Math.random() * canvas.height;
+                this.size = Math.random() * 2 + 0.5; 
+                this.speedX = Math.random() * 0.5 - 0.25;
+                this.speedY = Math.random() * -0.5 - 0.1; 
+                this.life = Math.random() * 100 + 100;
+                this.opacity = Math.random() * 0.4 + 0.1;
+                this.color = (Math.random() > 0.1) ? '201, 160, 99' : '244, 220, 217'; 
+            }
+            update() {
+                this.x += this.speedX; this.y += this.speedY; this.life -= 0.5;
+                if (this.life <= 0 || this.y < 0) { this.reset(); this.y = canvas.height; }
+            }
+            draw() {
+                ctx.beginPath();
+                ctx.arc(this.x, this.y, this.size, 0, Math.PI * 2);
+                ctx.fillStyle = `rgba(${this.color}, ${this.opacity})`;
+                ctx.fill();
+            }
+        }
+
+        function animateParticles() {
+            ctx.clearRect(0, 0, canvas.width, canvas.height);
+            particles.forEach(p => { p.update(); p.draw(); });
+            requestAnimationFrame(animateParticles);
+        }
+
+        /* --- Параллакс (Desktop only) --- */
+        function initParallax() {
+            isParallaxActive = true;
+            window.addEventListener('mousemove', onMouseMove);
+            requestAnimationFrame(updateParallax);
+        }
+
+        function stopParallax() {
+            if(!isParallaxActive) return;
+            isParallaxActive = false;
+            window.removeEventListener('mousemove', onMouseMove);
+            stage.style.transform = 'rotateX(0deg) rotateY(0deg)';
+            bg.style.transform = 'translate(-10%, -10%) translateZ(-50px)';
+        }
+
+        function onMouseMove(e) {
+            mouseX = (e.clientX / window.innerWidth) * 2 - 1;
+            mouseY = (e.clientY / window.innerHeight) * 2 - 1;
+        }
+
+        function updateParallax() {
+            if (!isParallaxActive) return;
+            const rotX = mouseY * -3; // Тоньше наклон
+            const rotY = mouseX * 4;
+            
+            stage.style.transform = `rotateX(${rotX}deg) rotateY(${rotY}deg)`;
+            bg.style.transform = `translate(calc(-10% + ${mouseX*-10}px), calc(-10% + ${mouseY*-10}px)) translateZ(-50px)`;
+            requestAnimationFrame(updateParallax);
+        }
+    </script>
+</body>
+</html>
