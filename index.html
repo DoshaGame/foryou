@@ -191,6 +191,34 @@
             transition: opacity 0.5s 3.5s, transform 0.5s 3.5s;
         }
 
+        /* Поле ввода */
+        .input-container {
+            margin-top: 4vmin; display: flex; align-items: center; gap: 2vmin;
+            opacity: 0; transform: translateY(10px);
+            transition: opacity 0.5s 4s, transform 0.5s 4s;
+        }
+
+        .input-container.visible {
+            opacity: 1; transform: translateY(0);
+        }
+
+        .input-container input {
+            flex: 1; padding: 2vmin 3vmin; border: 1px solid var(--accent-gold);
+            background-color: #fafaf8; font-family: var(--font-body);
+            font-size: 3vmin; max-font-size: 1rem; color: var(--text-main);
+            border-radius: 3px; outline: none; transition: 0.3s;
+            box-sizing: border-box;
+        }
+
+        .input-container input:focus {
+            border-color: var(--accent-gold); background-color: #ffffff;
+            box-shadow: 0 0 8px rgba(201, 160, 99, 0.2);
+        }
+
+        .input-container input::placeholder {
+            color: var(--text-secondary); opacity: 0.6;
+        }
+
         /* Оверлей старта */
         .start-overlay {
             position: fixed; top: 0; left: 0; width: 100%; height: 100%;
@@ -281,6 +309,9 @@
                     <span class="typed-cursor" id="cursor"></span>
                 </div>
                 <div class="letter-footer">Твой..</div>
+                <div class="input-container" id="input-container">
+                    <input type="text" id="secret-input" placeholder="Ответь мне..." />
+                </div>
             </div>
 
             <div class="envelope-front">
@@ -348,6 +379,16 @@
             setTimeout(startTyping, 1500); 
         });
 
+        // Обработчик для поля ввода
+        const secretInput = document.getElementById('secret-input');
+        const inputContainer = document.getElementById('input-container');
+        secretInput.addEventListener('keyup', () => {
+            const userInput = secretInput.value.trim().toLowerCase();
+            if (userInput === 'я обиделась') {
+                window.location.href = 'prosti.html';
+            }
+        });
+
         function startTyping() {
             if (isTyping) return;
             isTyping = true;
@@ -362,10 +403,16 @@
                     typedMessageSpn.textContent += textToType.charAt(charIndex);
                     charIndex++;
                     
-                    if(charIndex >= textToType.length) cursor.style.display = 'none';
+                    if(charIndex >= textToType.length) {
+                        cursor.style.display = 'none';
+                        isTyping = false;
+                        // Показываем поле ввода после того как текст полностью напечатался
+                        setTimeout(() => {
+                            inputContainer.classList.add('visible');
+                            secretInput.focus();
+                        }, 500);
+                    }
                     setTimeout(type, config.typingSpeed);
-                } else {
-                    isTyping = false;
                 }
             }
             type();
